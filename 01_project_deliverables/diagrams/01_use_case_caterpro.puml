@@ -1,0 +1,98 @@
+@startuml 01_use_case_caterpro
+left to right direction
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #1E3A8A
+  ArrowColor #334155
+  FontColor #0F172A
+}
+
+skinparam actor {
+  BackgroundColor #EFF6FF
+  BorderColor #1D4ED8
+  FontColor #0F172A
+}
+
+title <b>CaterPro — Use Case Diagram (Release 1: Internal Core System)</b>\n<i>Consistent with SRS User Classes (FR-01 to FR-11) & Scope Decision DEC-02</i>
+
+actor "Owner / Manager" as Owner #DBEAFE
+actor "Sales Staff" as Sales #E0F2FE
+actor "Kitchen Team Lead" as Kitchen #DCFCE7
+actor "PDF & Notification\nEngine" as SysPDF <<System>> #F1F5F9
+
+rectangle "CaterPro Release 1 — Internal Quotation & Booking System" as Boundary #FFFFFF {
+
+  package "Master Data & Governance" #F8FAFC {
+    usecase "UC-01: Manage Menu Items,\nPackages & Price Schedules\n(FR-01)" as UC01
+    usecase "UC-09: Authenticate & View\nAudit Trail / Overdue Alerts\n(FR-09, FR-11)" as UC09
+    usecase "UC-10: Approve Price Override\nor Capacity Exception\n(FR-09, FR-11)" as UC10
+  }
+
+  package "Quotation Module" #EFF6FF {
+    usecase "UC-02: Create Menu-Based\nQuotation (Active Prices)\n(FR-02)" as UC02
+    usecase "UC-03: Issue, Freeze Snapshot &\nExport Quotation PDF\n(FR-03)" as UC03
+  }
+
+  package "Booking & Capacity Module" #F0FDF4 {
+    usecase "UC-04: Check Event Date &\nKitchen Capacity Availability\n(FR-04)" as UC04
+    usecase "UC-05: Create Provisional &\nConfirmed Booking\n(FR-05)" as UC05
+    usecase "UC-06: Reschedule or Cancel\nBooking & Release Capacity\n(FR-06)" as UC06
+    usecase "UC-11: View Event Calendar &\nKitchen Team Schedule\n(FR-10)" as UC11
+  }
+
+  package "Payments & Checklists" #FFFBEB {
+    usecase "UC-07: Record Advance &\nBalance Payments\n(FR-07)" as UC07
+    usecase "UC-08: Generate & Update\nEvent Preparation Checklist\n(FR-08)" as UC08
+  }
+}
+
+package "Deferred Scope — Release 2 (DEC-02)" #FEF2F2 {
+  actor "Customer\n(Indirect in Rel 1;\nPortal Deferred +25d)" as Cust #FEE2E2
+  usecase "UC-EXT-01: Self-Service Online\nCustomer Portal (Won't Have Rel 1)" as UCEXT #FEE2E2
+  Cust -[dashed]-> UCEXT : "<<deferred>>"
+}
+
+' Primary Actor Associations
+Owner --> UC01
+Owner --> UC09
+Owner --> UC10
+Owner --> UC11
+
+Sales --> UC02
+Sales --> UC03
+Sales --> UC04
+Sales --> UC05
+Sales --> UC06
+Sales --> UC07
+Sales --> UC11
+
+Kitchen --> UC04
+Kitchen --> UC08
+Kitchen --> UC11
+
+' Secondary System Actor
+UC03 --> SysPDF : "generates PDF"
+UC09 --> SysPDF : "dispatches alerts"
+
+' Include & Extend Relationships
+UC02 ..> UC04 : "<<include>>\nadvisory check"
+UC03 ..> UC02 : "<<include>>"
+UC05 ..> UC04 : "<<include>>\nstrict team lock"
+UC05 ..> UC07 : "<<include>>\n>=25% advance\nto confirm"
+UC05 ..> UC08 : "<<include>>\nauto-generate\non confirm"
+UC10 ..> UC02 : "<<extend>>\n[discount / override requested]"
+UC10 ..> UC05 : "<<extend>>\n[capacity exception]"
+
+note bottom of Boundary
+  Release 1 excludes direct Customer login (DEC-02).
+  Sales Staff act on customer inquiries and share exported PDF quotes.
+end note
+
+@enduml

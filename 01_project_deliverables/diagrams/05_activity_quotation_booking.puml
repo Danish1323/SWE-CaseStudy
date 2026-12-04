@@ -1,0 +1,93 @@
+@startuml 05_activity_quotation_booking
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontSize 11
+
+title <b>CaterPro — Activity Diagram: End-to-End Quotation & Booking Workflow</b>\n<i>Swimlanes Showing Role Separation, Capacity Checks, Decision Guards & Parallel Preparation</i>
+
+|Sales Staff|
+start
+:Receive catering inquiry\n(Event Date, Guest Count, Menu Preferences);
+
+|CaterPro System|
+:Validate Guest Count (20–1000)\nand Event Date Lead Time (3–365 days);
+
+if (Valid guest count & date bounds?) then ([no])
+  |Sales Staff|
+  :Review validation error &\nadjust inquiry inputs with customer;
+  stop
+else ([yes])
+  |CaterPro System|
+  :Run advisory kitchen capacity check\nvia ICapacityQuery;
+  :Fetch active menu prices from\nMasterData PriceSchedule (NFR-01);
+  :Calculate subtotal, tax & total;
+  |Sales Staff|
+  :Review draft quotation & advisory capacity;
+
+  if (Customer requests owner discount/override?) then ([yes])
+    |Owner / Manager|
+    :Review margin & approve/reject override;
+    if (Override approved?) then ([no])
+      |Sales Staff|
+      :Keep standard master price;
+    else ([yes])
+      |CaterPro System|
+      :Apply approved discount & write AuditLog;
+    endif
+  else ([no])
+  endif
+
+  |Sales Staff|
+  :Issue Quotation & export PDF;
+  |CaterPro System|
+  :Freeze price snapshot (ISSUED, 7-day validity);
+
+  |Sales Staff|
+  if (Customer accepts quote within validity?) then ([no / expired])
+    |CaterPro System|
+    :Mark Quotation EXPIRED;
+    stop
+  else ([yes])
+    :Create Provisional Booking &\nenter advance payment details;
+    |CaterPro System|
+    :Verify advance payment >= 25% of quoted total;
+
+    if (Advance >= 25%?) then ([no])
+      :Keep Booking in PROVISIONAL hold (48h max);
+      stop
+    else ([yes])
+      :Attempt ACID DB transaction lock\non matching KitchenTeam & EventDate;
+
+      if (KitchenTeam available for date & tier?) then ([no - team conflict])
+        |Sales Staff|
+        :Notify customer of capacity conflict &\npropose alternate date / split event;
+        stop
+      else ([yes - locked])
+        |CaterPro System|
+        :Lock CapacityAllocation & transition\nEventBooking to CONFIRMED;
+        fork
+          :Record PaymentRecord &\nupdate balanceDue;
+        fork again
+          :Auto-generate EventChecklist\nfor Guest Tier & Menu;
+        fork again
+          :Write immutable AuditLog entry;
+        end fork
+
+        |Kitchen Team Lead|
+        :Review assigned event schedule &\nassign ChecklistItems to staff;
+        :Transition EventBooking to IN_PREPARATION;
+        :Complete all checklist items &\nexecute event delivery;
+
+        |Sales Staff|
+        :Collect remaining balance payment (if due);
+
+        |Kitchen Team Lead|
+        :Mark EventBooking COMPLETED;
+        stop
+      endif
+    endif
+  endif
+endif
+
+@enduml

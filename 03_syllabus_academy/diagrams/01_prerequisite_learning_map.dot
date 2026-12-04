@@ -1,0 +1,83 @@
+digraph AcademyMap {
+  rankdir=TB;
+  bgcolor="#FFFFFF";
+  fontname="Helvetica";
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10];
+  edge [color="#475569"];
+
+  labelloc="t";
+  label=<
+    <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+      <TR><TD><FONT POINT-SIZE="15"><B>Software Engineering Syllabus Academy — Prerequisite Learning Map (Ch 01–32)</B></FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10" COLOR="#475569">Guided Path from Zero Prior Knowledge (Module I) to External Viva Mastery (Module V &amp; Capstone)</FONT></TD></TR>
+    </TABLE>
+  >;
+
+  subgraph cluster_m1 {
+    label="Module I: Foundations & Process Models";
+    style="rounded,filled"; fillcolor="#EFF6FF"; color="#1D4ED8";
+    C01 [label="01: Nature & Crisis", fillcolor="#FFFFFF"];
+    C02 [label="02: SDLC Overview", fillcolor="#FFFFFF"];
+    C03 [label="03: Waterfall", fillcolor="#FFFFFF"];
+    C04 [label="04: Incremental", fillcolor="#FFFFFF"];
+    C05 [label="05: Spiral", fillcolor="#FFFFFF"];
+    C06 [label="06: Prototype", fillcolor="#FFFFFF"];
+    C07 [label="07: Agile Model", fillcolor="#FFFFFF"];
+    C08 [label="08: SE Principles", fillcolor="#FFFFFF"];
+    C01 -> C02 -> {C03 C04 C05 C06 C07} -> C08;
+  }
+
+  subgraph cluster_m2 {
+    label="Module II: Requirements Engineering";
+    style="rounded,filled"; fillcolor="#F0FDF4"; color="#15803D";
+    C09 [label="09: RE Process", fillcolor="#FFFFFF"];
+    C10 [label="10: FRs & NFRs", fillcolor="#FFFFFF"];
+    C11 [label="11: Elicitation & Stakeholders", fillcolor="#FFFFFF"];
+    C12 [label="12: Analysis & MoSCoW", fillcolor="#FFFFFF"];
+    C13 [label="13: SRS & RTM", fillcolor="#FFFFFF"];
+    C14 [label="14: Validation & Feasibility", fillcolor="#FFFFFF"];
+    C09 -> C11 -> C10 -> C12 -> C13 -> C14;
+  }
+
+  subgraph cluster_m3 {
+    label="Module III: Software Design & UML";
+    style="rounded,filled"; fillcolor="#FFFBEB"; color="#B45309";
+    C15 [label="15: Modularity, Cohesion, Coupling", fillcolor="#FFFFFF"];
+    C16 [label="16: Architecture & Styles", fillcolor="#FFFFFF"];
+    C17 [label="17: OOD & UML Intro", fillcolor="#FFFFFF"];
+    C18 [label="18: Use Case & Class", fillcolor="#FFFFFF"];
+    C19 [label="19: Seq, Act, State, Deploy", fillcolor="#FFFFFF"];
+    C15 -> C16 -> C17 -> C18 -> C19;
+  }
+
+  subgraph cluster_m4 {
+    label="Module IV: Testing & SQA";
+    style="rounded,filled"; fillcolor="#FEF2F2"; color="#B91C1C";
+    C20 [label="20: V&V & Testing Levels", fillcolor="#FFFFFF"];
+    C21 [label="21: BVA, EP, DT & White-Box", fillcolor="#FFFFFF"];
+    C22 [label="22: SQA, Metrics & Maintenance", fillcolor="#FFFFFF"];
+    C20 -> C21 -> C22;
+  }
+
+  subgraph cluster_m5 {
+    label="Module V & Capstone: Project Management & Viva";
+    style="rounded,filled"; fillcolor="#FAF5FF"; color="#7E22CE";
+    C23 [label="23: PM, WBS & Gantt", fillcolor="#FFFFFF"];
+    C24 [label="24: PERT & CPM", fillcolor="#FFFFFF"];
+    C25 [label="25: COCOMO & Business Case", fillcolor="#FFFFFF"];
+    C26 [label="26: Risk, RMMM & Issues", fillcolor="#FFFFFF"];
+    C27 [label="27: SCM, Git & Change Control", fillcolor="#FFFFFF"];
+    C28 [label="28: Scrum & Sprints", fillcolor="#FFFFFF"];
+    C29 [label="29: Docs, Presentation & Jira", fillcolor="#FFFFFF"];
+    C30 [label="30: BDD & Gherkin (Ext)", fillcolor="#FFFFFF"];
+    C31 [label="31: E2E Integration & Audit (Ext)", fillcolor="#FFFFFF"];
+    C32 [label="32: Closure, Viva & Rubric", fillcolor="#1E293B", fontcolor="#FFFFFF"];
+    C23 -> C24 -> C25 -> C26 -> C27 -> C28 -> C29 -> C30 -> C31 -> C32;
+  }
+
+  C08 -> C09;
+  C14 -> C15;
+  C19 -> C20;
+  C22 -> C23;
+  C10 -> C30 [style=dashed, label="feeds BDD"];
+}

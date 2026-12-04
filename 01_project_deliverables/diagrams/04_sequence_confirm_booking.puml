@@ -1,0 +1,103 @@
+@startuml 04_sequence_confirm_booking
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontSize 11
+
+title <b>CaterPro — Sequence Diagram: Confirm a Booking (FR-04, FR-05, FR-07, FR-08, NFR-05)</b>\n<i>Enforces Server-Side Atomic Kitchen Capacity Lock, >=25% Advance Rule & Auto-Checklist Creation</i>
+autonumber "<b>[00]</b> "
+
+actor "Sales Staff" as Sales
+participant "BookingUI" as UI
+participant "BookingService" as BSvc
+participant "CapacityService" as CapSvc
+participant "KitchenTeam" as Team
+participant "CapacityAllocation" as Alloc
+participant "PaymentService" as PaySvc
+participant "PaymentRecord" as PayRec
+participant "EventBooking" as Booking
+participant "ChecklistService" as ChkSvc
+participant "AuditLog" as Audit
+
+Sales -> UI : submitBookingConfirmation(bookingId, amount, paymentMode, refNo)
+activate UI
+
+UI -> BSvc : confirmBooking(bookingId, paymentDTO, staffId)
+activate BSvc
+
+BSvc -> Booking : getRemainingBalance()
+activate Booking
+Booking --> BSvc : totalAmount & currentState
+deactivate Booking
+
+' Step 1: Verify >= 25% advance payment threshold (ASM-04)
+BSvc -> PaySvc : recordPayment(bookingId, amount, mode, refNo, staffId)
+activate PaySvc
+create PayRec
+PaySvc -> PayRec : new PaymentRecord(bookingId, amount, mode, refNo)
+PaySvc -> PayRec : verifyMinimumAdvance(totalAmount)
+activate PayRec
+PayRec --> PaySvc : isAdvanceValid (amount >= 25% of totalAmount)
+deactivate PayRec
+
+alt Advance payment < 25% of quoted total
+  PaySvc --> BSvc : AdvanceInsufficientWarning(totalPaid, requiredMinimum)
+  deactivate PaySvc
+  BSvc --> UI : Rejection("Minimum 25% advance required to confirm booking")
+  UI --> Sales : Keep booking in PROVISIONAL; prompt remaining deposit
+
+else Advance payment >= 25% (Begin Atomic Transaction)
+  PaySvc --> BSvc : PaymentRecord(saved)
+  deactivate PaySvc
+
+  ' Step 2: Atomic kitchen team check & lock (prevents Large Kitchen Team double-booking!)
+  BSvc -> CapSvc : validateRulesAndAllocate(eventDate, guestCount, bookingId)
+  activate CapSvc
+  note right of CapSvc : ACID DB Transaction Lock\non KitchenTeam + eventDate
+  CapSvc -> Team : supportsGuestCount(guestCount)
+  activate Team
+  Team --> CapSvc : matchedTier (LARGE if 150-1000; STANDARD if 20-149)
+  deactivate Team
+
+  alt Matching Kitchen Team ALREADY LOCKED on eventDate (e.g. Large Team busy)
+    CapSvc --> BSvc : CapacityConflictException("Large Kitchen Team unavailable on date")
+    deactivate CapSvc
+    BSvc --> UI : Rollback confirmation; show Capacity Conflict & alternate dates
+    UI --> Sales : Display double-booking prevention alert (NFR-05)
+
+  else Kitchen Team Available -> Lock Capacity, Confirm Booking, Auto-Generate Checklist
+    create Alloc
+    CapSvc -> Alloc : new CapacityAllocation(teamId, eventDate, bookingId, LOCKED)
+    CapSvc -> Alloc : lock()
+    activate Alloc
+    Alloc --> CapSvc : locked
+    deactivate Alloc
+    CapSvc --> BSvc : CapacityAllocation(LOCKED)
+    deactivate CapSvc
+
+    BSvc -> Booking : confirmBooking()
+    activate Booking
+    note right of Booking : State transitions\nPROVISIONAL -> CONFIRMED
+    Booking --> BSvc : state = CONFIRMED
+    deactivate Booking
+
+    ' Step 3: Trigger Event Preparation Checklist (FR-08)
+    BSvc -> ChkSvc : createChecklistForBooking(bookingId, guestCount)
+    activate ChkSvc
+    ChkSvc --> BSvc : EventChecklist(status=PENDING)
+    deactivate ChkSvc
+
+    ' Step 4: Write immutable Audit Log (FR-09, NFR-06)
+    BSvc -> Audit : record(staffId, "CONFIRM_BOOKING", "EventBooking", bookingId, "Locked team + >=25% advance")
+    activate Audit
+    Audit --> BSvc : logged
+    deactivate Audit
+
+    BSvc --> UI : ConfirmedBookingDTO(bookingId, teamId, checklistId, balanceDue)
+    UI --> Sales : Display Confirmation Receipt & Team Allocation
+  end
+end
+
+deactivate BSvc
+deactivate UI
+@enduml

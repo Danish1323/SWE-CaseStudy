@@ -1,0 +1,113 @@
+digraph CPM_CaterPro {
+  rankdir=LR;
+  bgcolor="#FFFFFF";
+  fontname="Helvetica";
+  node [shape=plaintext, fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+
+  labelloc="t";
+  label=<
+    <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="4">
+      <TR><TD><FONT POINT-SIZE="16"><B>CaterPro — CPM Activity-on-Node (AON) Network Diagram</B></FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="11" COLOR="#334155">Total Duration: 32 Working Days | Dual Critical Paths: A→B→C→G→H (32d) &amp; A→D→E→G→H (32d) | Non-Critical: F (Float = 1d)</FONT></TD></TR>
+    </TABLE>
+  >;
+
+  START [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#1E293B" COLOR="#0F172A">
+      <TR><TD><FONT COLOR="#FFFFFF"><B>M0: Kickoff</B></FONT></TD></TR>
+      <TR><TD><FONT COLOR="#CBD5E1" POINT-SIZE="10">Day 0 (0d)</FONT></TD></TR>
+    </TABLE>
+  >];
+
+  A [label=<
+    <TABLE BORDER="2" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FEF2F2" COLOR="#DC2626">
+      <TR><TD COLSPAN="3" BGCOLOR="#DC2626"><FONT COLOR="#FFFFFF"><B>A: Requirements (CRITICAL)</B></FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">ES: 0</FONT></TD><TD><FONT POINT-SIZE="10"><B>Dur: 5d</B></FONT></TD><TD><FONT POINT-SIZE="10">EF: 5</FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">LS: 0</FONT></TD><TD><FONT POINT-SIZE="10" COLOR="#DC2626"><B>TF: 0d</B></FONT></TD><TD><FONT POINT-SIZE="10">LF: 5</FONT></TD></TR>
+    </TABLE>
+  >];
+
+  B [label=<
+    <TABLE BORDER="2" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FEF2F2" COLOR="#DC2626">
+      <TR><TD COLSPAN="3" BGCOLOR="#DC2626"><FONT COLOR="#FFFFFF"><B>B: Price &amp; Menu Master Data (CRITICAL)</B></FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">ES: 5</FONT></TD><TD><FONT POINT-SIZE="10"><B>Dur: 8d</B></FONT></TD><TD><FONT POINT-SIZE="10">EF: 13</FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">LS: 5</FONT></TD><TD><FONT POINT-SIZE="10" COLOR="#DC2626"><B>TF: 0d</B></FONT></TD><TD><FONT POINT-SIZE="10">LF: 13</FONT></TD></TR>
+    </TABLE>
+  >];
+
+  M1 [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFBEB" COLOR="#D97706">
+      <TR><TD><FONT COLOR="#92400E"><B>◆ M1: Master Data Ready</B></FONT></TD></TR>
+      <TR><TD><FONT COLOR="#B45309" POINT-SIZE="10">Zero-Duration Milestone @ Day 13</FONT></TD></TR>
+    </TABLE>
+  >];
+
+  C [label=<
+    <TABLE BORDER="2" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FEF2F2" COLOR="#DC2626">
+      <TR><TD COLSPAN="3" BGCOLOR="#DC2626"><FONT COLOR="#FFFFFF"><B>C: Quotation Module (CRITICAL)</B></FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">ES: 13</FONT></TD><TD><FONT POINT-SIZE="10"><B>Dur: 10d</B></FONT></TD><TD><FONT POINT-SIZE="10">EF: 23</FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">LS: 13</FONT></TD><TD><FONT POINT-SIZE="10" COLOR="#DC2626"><B>TF: 0d</B></FONT></TD><TD><FONT POINT-SIZE="10">LF: 23</FONT></TD></TR>
+    </TABLE>
+  >];
+
+  D [label=<
+    <TABLE BORDER="2" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FEF2F2" COLOR="#DC2626">
+      <TR><TD COLSPAN="3" BGCOLOR="#DC2626"><FONT COLOR="#FFFFFF"><B>D: Booking &amp; Capacity Module (CRITICAL)</B></FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">ES: 5</FONT></TD><TD><FONT POINT-SIZE="10"><B>Dur: 12d</B></FONT></TD><TD><FONT POINT-SIZE="10">EF: 17</FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">LS: 5</FONT></TD><TD><FONT POINT-SIZE="10" COLOR="#DC2626"><B>TF: 0d</B></FONT></TD><TD><FONT POINT-SIZE="10">LF: 17</FONT></TD></TR>
+    </TABLE>
+  >];
+
+  E [label=<
+    <TABLE BORDER="2" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FEF2F2" COLOR="#DC2626">
+      <TR><TD COLSPAN="3" BGCOLOR="#DC2626"><FONT COLOR="#FFFFFF"><B>E: Payment Tracking (CRITICAL)</B></FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">ES: 17</FONT></TD><TD><FONT POINT-SIZE="10"><B>Dur: 6d</B></FONT></TD><TD><FONT POINT-SIZE="10">EF: 23</FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">LS: 17</FONT></TD><TD><FONT POINT-SIZE="10" COLOR="#DC2626"><B>TF: 0d</B></FONT></TD><TD><FONT POINT-SIZE="10">LF: 23</FONT></TD></TR>
+    </TABLE>
+  >];
+
+  F [label=<
+    <TABLE BORDER="2" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#EFF6FF" COLOR="#2563EB">
+      <TR><TD COLSPAN="3" BGCOLOR="#2563EB"><FONT COLOR="#FFFFFF"><B>F: Event Checklist (NON-CRITICAL)</B></FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">ES: 17</FONT></TD><TD><FONT POINT-SIZE="10"><B>Dur: 5d</B></FONT></TD><TD><FONT POINT-SIZE="10">EF: 22</FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">LS: 18</FONT></TD><TD><FONT POINT-SIZE="10" COLOR="#1D4ED8"><B>TF: 1d</B></FONT></TD><TD><FONT POINT-SIZE="10">LF: 23</FONT></TD></TR>
+    </TABLE>
+  >];
+
+  G [label=<
+    <TABLE BORDER="2" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FEF2F2" COLOR="#DC2626">
+      <TR><TD COLSPAN="3" BGCOLOR="#DC2626"><FONT COLOR="#FFFFFF"><B>G: Testing (CRITICAL)</B></FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">ES: 23</FONT></TD><TD><FONT POINT-SIZE="10"><B>Dur: 6d</B></FONT></TD><TD><FONT POINT-SIZE="10">EF: 29</FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">LS: 23</FONT></TD><TD><FONT POINT-SIZE="10" COLOR="#DC2626"><B>TF: 0d</B></FONT></TD><TD><FONT POINT-SIZE="10">LF: 29</FONT></TD></TR>
+    </TABLE>
+  >];
+
+  H [label=<
+    <TABLE BORDER="2" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FEF2F2" COLOR="#DC2626">
+      <TR><TD COLSPAN="3" BGCOLOR="#DC2626"><FONT COLOR="#FFFFFF"><B>H: Staff Training (CRITICAL)</B></FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">ES: 29</FONT></TD><TD><FONT POINT-SIZE="10"><B>Dur: 3d</B></FONT></TD><TD><FONT POINT-SIZE="10">EF: 32</FONT></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">LS: 29</FONT></TD><TD><FONT POINT-SIZE="10" COLOR="#DC2626"><B>TF: 0d</B></FONT></TD><TD><FONT POINT-SIZE="10">LF: 32</FONT></TD></TR>
+    </TABLE>
+  >];
+
+  M4 [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" BGCOLOR="#166534" COLOR="#14532D">
+      <TR><TD><FONT COLOR="#FFFFFF"><B>◆ M4: System Live</B></FONT></TD></TR>
+      <TR><TD><FONT COLOR="#DCFCE7" POINT-SIZE="10">Zero-Duration Milestone @ Day 32</FONT></TD></TR>
+    </TABLE>
+  >];
+
+  START -> A [color="#DC2626", penwidth=2.5];
+  A -> B [color="#DC2626", penwidth=2.5, label="CP-1"];
+  B -> M1 [color="#D97706", penwidth=2.0, style=dashed];
+  M1 -> C [color="#DC2626", penwidth=2.5, label="CP-1"];
+  A -> D [color="#DC2626", penwidth=2.5, label="CP-2"];
+  D -> E [color="#DC2626", penwidth=2.5, label="CP-2"];
+  D -> F [color="#2563EB", penwidth=1.8, style=dashed, label="Float=1d"];
+  C -> G [color="#DC2626", penwidth=2.5, label="CP-1"];
+  E -> G [color="#DC2626", penwidth=2.5, label="CP-2"];
+  F -> G [color="#2563EB", penwidth=1.8, style=dashed];
+  G -> H [color="#DC2626", penwidth=2.5, label="CP-1 & CP-2"];
+  H -> M4 [color="#166534", penwidth=2.5];
+}

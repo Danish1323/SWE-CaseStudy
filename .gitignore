@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# Office / Excel temp lock files
+~$*.xlsx
+~$*.docx
+~$*.pptx
+
+# Logs & temporary files
+*.log
+*.tmp
+.cache/

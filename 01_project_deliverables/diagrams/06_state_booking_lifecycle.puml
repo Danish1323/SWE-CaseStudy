@@ -1,0 +1,53 @@
+@startuml 06_state_booking_lifecycle
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontSize 11
+
+skinparam state {
+  BackgroundColor #F8FAFC
+  BorderColor #1E3A8A
+  ArrowColor #334155
+  FontColor #0F172A
+}
+
+title <b>CaterPro — Booking Lifecycle State-Machine Diagram</b>\n<i>Consistent with FR-05, FR-06, FR-07, FR-08, Decision Table & Kitchen Capacity Lock Rules</i>
+
+[*] --> Quoted : createQuotation() & issueQuote()\n[active master prices frozen]
+
+Quoted : **Entry:** Freeze unitPriceSnapshot, set 7-day validUntil
+Quoted : **Capacity:** Advisory check only (NO lock held)
+
+Quoted --> Expired : validityWindowElapsed()\n[now > validUntil]
+Quoted --> Cancelled : customerDeclinesQuote()
+Quoted --> Provisional : createProvisionalBooking()\n[guestCount & date valid AND team available]
+
+Provisional : **Entry:** Place 48h temporary hold on CapacityAllocation
+Provisional : **Invariant:** Awaiting >= 25% advance deposit
+
+Provisional --> Expired : holdTimeoutElapsed()\n[>48h without >=25% advance]\n/ releaseAllocation()
+Provisional --> Cancelled : cancelBooking(reason)\n/ releaseAllocation(), log AuditLog
+Provisional --> Confirmed : confirmBooking(payment)\n[advance >= 25% AND atomic team lock succeeds]\n/ lock CapacityAllocation, createChecklistForBooking()
+
+Confirmed : **Entry:** KitchenTeam LOCKED for eventDate
+Confirmed : **Entry:** EventChecklist generated (status = PENDING)
+Confirmed : **Allowed:** Record installment / final payments
+
+Confirmed --> Cancelled : cancelBooking(reason)\n[Sales/Owner authorized]\n/ releaseAllocation(), record refund policy, log AuditLog
+Confirmed --> InPreparation : startPreparation()\n[eventDate - 2 days OR Kitchen Lead starts prep]
+
+InPreparation : **Do:** Kitchen Team Lead executes ChecklistItems
+InPreparation : **Invariant:** KitchenTeam remains LOCKED
+
+InPreparation --> Completed : completeEvent()\n[event delivered & balance settled or closed]
+InPreparation --> Cancelled : emergencyCancellation(ownerAuth)\n/ releaseAllocation(), log AuditLog
+
+Completed : **Final State:** Immutable operational & payment history
+Expired : **Final State:** No kitchen capacity held
+Cancelled : **Final State:** Held/locked kitchen capacity released
+
+Completed --> [*]
+Expired --> [*]
+Cancelled --> [*]
+
+@enduml

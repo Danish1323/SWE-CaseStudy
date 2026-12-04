@@ -1,0 +1,40 @@
+@startuml 02_sdlc_models_comparison
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontSize 11
+
+title <b>Module I — Visual Comparison of SDLC Process Models</b>\n<i>College Notes Days 3–7</i>
+
+package "1. Waterfall (Day 3 — Sequential)" #EFF6FF {
+  [Requirements] -> [Design]
+  [Design] -> [Code]
+  [Code] -> [Testing]
+  [Testing] -> [Deploy]
+}
+
+package "2. Incremental (Day 4 — Staged Releases)" #F0FDF4 {
+  [Inc 1: MasterData + Quote] -> [Inc 2: Booking + Pay]
+  [Inc 2: Booking + Pay] -> [Inc 3: Portal (Rel 2)]
+}
+
+package "3. Prototype (Day 6 — Clarify Early)" #FFFBEB {
+  [Quick Design] -> [Mockup / Prototype]
+  [Mockup / Prototype] -> [User Feedback]
+  [User Feedback] -> [Final SRS / Build]
+}
+
+package "4. Spiral (Day 5 — Risk-Driven Cycles)" #FEF2F2 {
+  [1. Objectives & Alternatives] -> [2. Risk Analysis & Prototype]
+  [2. Risk Analysis & Prototype] -> [3. Develop & Verify]
+  [3. Develop & Verify] -> [4. Plan Next Cycle]
+  [4. Plan Next Cycle] ..> [1. Objectives & Alternatives] : next spiral
+}
+
+package "5. Agile / Scrum (Days 7 & 25 — Iterative + Incremental)" #FAF5FF {
+  [Backlog] -> [Short Sprint (1-4w)]
+  [Short Sprint (1-4w)] -> [Usable Increment]
+  [Usable Increment] -> [Review & Adapt]
+  [Review & Adapt] ..> [Backlog] : reprioritize
+}
+@enduml

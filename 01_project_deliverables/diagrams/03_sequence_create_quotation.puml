@@ -1,0 +1,96 @@
+@startuml 03_sequence_create_quotation
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontSize 11
+
+title <b>CaterPro — Sequence Diagram: Create & Issue Quotation (FR-02, FR-03, NFR-01)</b>\n<i>Demonstrates Automatic Master Price Lookup & Loosely Coupled Advisory Capacity Query</i>
+autonumber "<b>[00]</b> "
+
+actor "Sales Staff" as Sales
+participant "QuotationUI" as UI
+participant "QuotationService" as QSvc
+participant "IPriceLookup\n(MasterDataService)" as PriceSvc
+participant "ICapacityQuery\n(CapacityService)" as CapQuery
+participant "Quotation" as Quote
+participant "QuotationLineItem" as Line
+participant "AuditLog" as Audit
+
+Sales -> UI : selectCustomer(customerId, eventDate, guestCount, itemSelections)
+activate UI
+
+UI -> QSvc : createQuotation(customerId, eventDate, guestCount, selections, staffId)
+activate QSvc
+
+' Step 1: Validate guest count & date bounds (ASM-02, ASM-03)
+QSvc -> QSvc : validateGuestAndDateBounds(eventDate, guestCount)
+
+alt Invalid guest count (<20 or >1000) OR date lead time (<3 or >365 days)
+  QSvc --> UI : ValidationError("Out-of-bounds guest count or event date")
+  UI --> Sales : Display inline validation message (NFR-03)
+
+else Valid inputs
+  ' Step 2: Advisory read-only capacity check (loose coupling via ICapacityQuery)
+  QSvc -> CapQuery : checkAdvisoryAvailability(eventDate, guestCount)
+  activate CapQuery
+  CapQuery --> QSvc : AvailabilityStatusDTO(isAvailable, requiredTeamTier, warningNote)
+  deactivate CapQuery
+
+  ' Step 3: Create Quote header
+  create Quote
+  QSvc -> Quote : new Quotation(customerId, eventDate, guestCount, status=DRAFT)
+
+  ' Step 4: Loop through items and fetch active Master Prices (NFR-01)
+  loop for each selected item in selections
+    QSvc -> PriceSvc : fetchActivePrice(itemId, eventDate)
+    activate PriceSvc
+    PriceSvc --> QSvc : PriceQuoteDTO(itemName, activeUnitPrice, priceId)
+    deactivate PriceSvc
+
+    QSvc -> Quote : addLineItem(itemId, qty, activeUnitPrice)
+    activate Quote
+    create Line
+    Quote -> Line : new QuotationLineItem(itemId, itemName, activeUnitPrice, qty)
+    Quote -> Line : computeLineTotal()
+    activate Line
+    Line --> Quote : lineTotal
+    deactivate Line
+    deactivate Quote
+  end
+
+  QSvc -> Quote : calculateTotals()
+  activate Quote
+  Quote --> QSvc : totalAmount
+  deactivate Quote
+
+  QSvc --> UI : QuotationDTO(quoteId, totalAmount, advisoryStatus)
+  UI --> Sales : Render draft quote + advisory team status
+
+  ' Step 5: Issue & freeze snapshot prices
+  opt Sales Staff chooses to Issue & Export Quotation
+    Sales -> UI : clickIssueAndExport(quotationId)
+    UI -> QSvc : issueAndExport(quotationId)
+    QSvc -> Quote : issueQuote()
+    activate Quote
+    note right of Quote : Freezes unitPriceSnapshot\nand sets 7-day validUntil
+    Quote --> QSvc : status = ISSUED
+    deactivate Quote
+
+    QSvc -> Quote : exportPDF()
+    activate Quote
+    Quote --> QSvc : PDFFile
+    deactivate Quote
+
+    QSvc -> Audit : record(staffId, "ISSUE_QUOTE", "Quotation", quotationId, "Snapshot locked")
+    activate Audit
+    Audit --> QSvc : logged
+    deactivate Audit
+
+    QSvc --> UI : PDFFile
+    UI --> Sales : Download / share printable PDF quotation
+  end
+end
+
+deactivate QSvc
+deactivate UI
+@enduml

@@ -1,0 +1,41 @@
+@startuml 03_testing_vv_levels
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontSize 11
+
+title <b>Module IV — Verification & Validation Mapping Across Testing Levels</b>\n<i>Connecting Requirements & Design Specs to Execution Levels (Days 18–19)</i>
+
+left to right direction
+
+package "Static Verification (Build Product Right)" #EFF6FF {
+  [Stakeholder Needs\n& Business Case] as L1
+  [IEEE 830 / Day 13 SRS\n(11 FRs, 6 NFRs)] as L2
+  [Architecture & UML\n(Interfaces, States)] as L3
+  [Module Logic\n(Functions, Queries)] as L4
+  L1 --> L2
+  L2 --> L3
+  L3 --> L4
+}
+
+package "Implementation" #FFFBEB {
+  [Code & DB Schema] as Code
+  L4 --> Code
+}
+
+package "Dynamic Testing & Validation (Build Right Product)" #F0FDF4 {
+  [Unit Testing\n(Methods, Price/Date BVA)] as R4
+  [Integration Testing\n(ICapacityQuery, ACID Lock)] as R3
+  [System Testing\n(Decision Table, Load, RBAC)] as R2
+  [Acceptance Testing (UAT)\n(Staff 3-min Workflow NFR-03)] as R1
+  Code --> R4
+  R4 --> R3
+  R3 --> R2
+  R2 --> R1
+}
+
+L1 .. R1 : validates business goal
+L2 .. R2 : verifies FRs & NFRs
+L3 .. R3 : verifies interfaces & contracts
+L4 .. R4 : verifies branches & units
+@enduml

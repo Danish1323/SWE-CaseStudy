@@ -1,0 +1,265 @@
+@startuml 02_class_diagram_caterpro
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontSize 11
+skinparam classAttributeIconSize 0
+skinparam packagePadding 12
+skinparam nodesep 25
+skinparam ranksep 35
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1E3A8A
+  HeaderBackgroundColor #EFF6FF
+  ArrowColor #334155
+}
+
+skinparam interface {
+  BackgroundColor #FEF3C7
+  BorderColor #B45309
+}
+
+title <b>CaterPro — Domain & Service Class Diagram</b>\n<i>Modular Architecture Showing Functional Cohesion & Loose Interface Coupling</i>
+
+package "1. MasterData Module" as P1 #F8FAFC {
+  class MenuItem {
+    - itemId : String
+    - name : String
+    - category : String
+    - isActive : Boolean
+    + getActiveDetails() : MenuItemDTO
+  }
+
+  class MenuPackage {
+    - packageId : String
+    - title : String
+    - tierType : String
+    - isActive : Boolean
+    + getIncludedItems() : List<MenuItem>
+  }
+
+  class PriceSchedule {
+    - priceId : String
+    - targetId : String
+    - unitPrice : Decimal
+    - effectiveFrom : Date
+    - effectiveTo : Date
+    + getCurrentPrice(targetId : String, onDate : Date) : Decimal
+    + updatePrice(newPrice : Decimal, effectiveFrom : Date, ownerId : String) : void
+  }
+
+  interface IPriceLookup <<interface>> {
+    + fetchActivePrice(targetId : String, onDate : Date) : PriceQuoteDTO
+  }
+
+  class MasterDataService {
+    + fetchActivePrice(targetId : String, onDate : Date) : PriceQuoteDTO
+    + upsertMenuItem(dto : MenuItemDTO, ownerId : String) : MenuItem
+  }
+
+  MasterDataService ..|> IPriceLookup
+  MenuPackage "0..*" o-- "1..*" MenuItem : includes
+  MenuItem "1" -- "1..*" PriceSchedule : priced by
+}
+
+package "2. Quotation Module" as P2 #EFF6FF {
+  class Customer {
+    - customerId : String
+    - fullName : String
+    - phone : String
+    - email : String
+    - customerType : String
+    + getContactSummary() : String
+  }
+
+  class Quotation {
+    - quotationId : String
+    - customerId : String
+    - eventDate : Date
+    - guestCount : Integer
+    - status : QuoteStatus
+    - subtotal : Decimal
+    - taxAmount : Decimal
+    - totalAmount : Decimal
+    - validUntil : Date
+    - createdAt : DateTime
+    + addLineItem(itemId : String, qty : Integer, lockedUnitPrice : Decimal) : void
+    + calculateTotals() : Decimal
+    + issueQuote() : void
+    + markAccepted() : void
+    + expire() : void
+    + exportPDF() : File
+  }
+
+  class QuotationLineItem {
+    - lineId : String
+    - menuItemId : String
+    - itemNameSnapshot : String
+    - unitPriceSnapshot : Decimal
+    - quantity : Integer
+    - lineTotal : Decimal
+    + computeLineTotal() : Decimal
+  }
+
+  class QuotationService {
+    + createQuotation(customerId : String, eventDate : Date, guestCount : Integer, selections : List, staffId : String) : Quotation
+    + issueAndExport(quotationId : String) : File
+  }
+
+  Customer "1" -- "0..*" Quotation : receives
+  Quotation "1" *-- "1..*" QuotationLineItem : contains
+  QuotationService --> Quotation : creates/issues
+  QuotationService ..> IPriceLookup : <<uses>> active prices
+}
+
+package "3. Booking & Capacity Module" as P3 #F0FDF4 {
+  interface ICapacityQuery <<interface>> {
+    + checkAdvisoryAvailability(eventDate : Date, guestCount : Integer) : AvailabilityStatusDTO
+  }
+
+  class KitchenTeam {
+    - teamId : String
+    - teamName : String
+    - teamTier : TeamTier
+    - maxGuestLimit : Integer
+    - isActive : Boolean
+    + supportsGuestCount(guestCount : Integer) : Boolean
+  }
+
+  class CapacityAllocation {
+    - allocationId : String
+    - teamId : String
+    - eventDate : Date
+    - bookingId : String
+    - allocationStatus : AllocationStatus
+    + lock() : void
+    + release() : void
+  }
+
+  class EventBooking {
+    - bookingId : String
+    - quotationId : String
+    - customerId : String
+    - eventDate : Date
+    - guestCount : Integer
+    - venueAddress : String
+    - state : BookingState
+    - totalAmount : Decimal
+    - advancePaid : Decimal
+    - balanceDue : Decimal
+    + placeProvisionalHold() : void
+    + confirmBooking() : void
+    + startPreparation() : void
+    + completeEvent() : void
+    + cancelBooking(reason : String) : void
+    + getRemainingBalance() : Decimal
+  }
+
+  class CapacityService {
+    + checkAdvisoryAvailability(eventDate : Date, guestCount : Integer) : AvailabilityStatusDTO
+    + validateRulesAndAllocate(eventDate : Date, guestCount : Integer, bookingId : String) : CapacityAllocation
+    + releaseAllocation(bookingId : String) : void
+  }
+
+  class BookingService {
+    + createProvisionalBooking(quotationId : String, venueAddress : String, staffId : String) : EventBooking
+    + confirmBooking(bookingId : String, paymentDTO : PaymentDTO, staffId : String) : EventBooking
+    + cancelBooking(bookingId : String, reason : String, staffId : String) : void
+  }
+
+  CapacityService ..|> ICapacityQuery
+  KitchenTeam "1" -- "0..*" CapacityAllocation : scheduled via
+  EventBooking "1" -- "0..1" CapacityAllocation : reserves
+  EventBooking "0..1" --> "0..1" Quotation : converted from
+  BookingService --> EventBooking : manages lifecycle
+  BookingService --> CapacityService : enforces team lock
+}
+
+package "4. Payment Module" as P4 #FFFBEB {
+  class PaymentRecord {
+    - paymentId : String
+    - bookingId : String
+    - amount : Decimal
+    - paymentMode : String
+    - referenceNo : String
+    - paidAt : DateTime
+    - isAdvance : Boolean
+    + verifyMinimumAdvance(totalAmount : Decimal) : Boolean
+  }
+
+  class PaymentService {
+    + recordPayment(bookingId : String, amount : Decimal, mode : String, refNo : String, staffId : String) : PaymentRecord
+    + getPaymentSummary(bookingId : String) : PaymentSummaryDTO
+  }
+
+  EventBooking "1" *-- "0..*" PaymentRecord : tracks
+  PaymentService --> PaymentRecord : persists
+}
+
+package "5. Checklist Module" as P5 #FAF5FF {
+  class EventChecklist {
+    - checklistId : String
+    - bookingId : String
+    - status : ChecklistStatus
+    - createdAt : DateTime
+    + generateFromBooking(bookingId : String, guestCount : Integer) : void
+    + getCompletionPercent() : Decimal
+  }
+
+  class ChecklistItem {
+    - itemId : String
+    - taskDescription : String
+    - category : String
+    - assignedTo : String
+    - isCompleted : Boolean
+    - completedAt : DateTime
+    + markComplete(userId : String) : void
+  }
+
+  class ChecklistService {
+    + createChecklistForBooking(bookingId : String, guestCount : Integer) : EventChecklist
+    + updateChecklistItem(itemId : String, isDone : Boolean, userId : String) : ChecklistItem
+  }
+
+  EventBooking "1" *-- "0..1" EventChecklist : prepares
+  EventChecklist "1" *-- "1..*" ChecklistItem : tracks tasks
+  ChecklistService --> EventChecklist : builds/updates
+}
+
+package "6. Security & Audit Module" as P6 #F1F5F9 {
+  class StaffUser {
+    - userId : String
+    - name : String
+    - role : StaffRole
+    - isActive : Boolean
+    + hasPermission(action : String) : Boolean
+  }
+
+  class AuditLog {
+    - logId : String
+    - actorId : String
+    - actionType : String
+    - entityName : String
+    - entityId : String
+    - timestamp : DateTime
+    - details : String
+    + record(actorId : String, action : String, entity : String, id : String, details : String) : void
+  }
+
+  StaffUser "1" -- "0..*" AuditLog : triggers
+}
+
+' Force clean 2-row x 3-col grid from bottom classes of Row 1 to top classes of Row 2
+PriceSchedule -[hidden]down-> StaffUser
+QuotationLineItem -[hidden]down-> PaymentService
+CapacityAllocation -[hidden]down-> ChecklistService
+
+' Loose Coupling Links across Modules
+QuotationService ..> ICapacityQuery : <<loose coupling>>\nread-only advisory check
+BookingService ..> PaymentService : <<uses>> verify >=25% advance
+BookingService ..> ChecklistService : <<uses>> auto-create on confirm
+BookingService ..> AuditLog : logs state changes
+MasterDataService ..> AuditLog : logs price changes
+
+@enduml

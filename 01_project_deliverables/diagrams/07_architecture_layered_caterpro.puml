@@ -1,0 +1,74 @@
+@startuml 07_architecture_layered_caterpro
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontSize 11
+skinparam componentStyle rectangle
+
+title <b>CaterPro — Layered Client–Server Architecture (DEC-06)</b>\n<i>Demonstrating Separation of Concerns, Loose Interface Coupling & Server-Side Capacity Locking</i>
+
+package "1. Presentation Layer (Client Browser UI)" #EFF6FF {
+  [Owner / Admin Console] as UIOwner
+  [Sales Quotation & Booking UI] as UISales
+  [Kitchen Schedule & Checklist UI] as UIKitchen
+}
+
+package "2. Application & API Gateway Layer (Server)" #F8FAFC {
+  [RBAC Auth & Audit Filter\n(StaffUser, AuditLog)] as AuthFilter
+  [API Controllers / Routes] as Controllers
+}
+
+package "3. Domain Services Layer (Cohesive Business Modules)" #F0FDF4 {
+  [MasterData Module\n(MenuItem, PriceSchedule)] as ModMaster
+  interface "IPriceLookup" as IFPrice
+
+  [Quotation Module\n(Quotation, LineItems, PDF Export)] as ModQuote
+
+  [Booking & Capacity Module\n(EventBooking, KitchenTeam,\nCapacityAllocation)] as ModBook
+  interface "ICapacityQuery" as IFCap
+
+  [Payment Module\n(PaymentRecord, >=25% Rule)] as ModPay
+  [Checklist Module\n(EventChecklist, ChecklistItems)] as ModCheck
+}
+
+package "4. Persistence & Infrastructure Layer" #FFFBEB {
+  database "ACID Relational Database\n(PostgreSQL / MySQL)\nRow-Level Locks on\n(teamId, eventDate)" as DB
+  [PDF Generator & Alert Dispatcher] as InfraPDF
+}
+
+node "Deferred Scope — Release 2 (DEC-02)" #FEF2F2 {
+  [Online Customer Portal UI\n(+25 Dev Days — Excluded Rel 1)] as Rel2Portal
+}
+
+UIOwner --> AuthFilter : HTTPS / JSON
+UISales --> AuthFilter : HTTPS / JSON
+UIKitchen --> AuthFilter : HTTPS / JSON
+Rel2Portal -[dashed]-> AuthFilter : Future Release 2 Endpoint
+
+AuthFilter --> Controllers
+
+Controllers --> ModMaster
+Controllers --> ModQuote
+Controllers --> ModBook
+Controllers --> ModPay
+Controllers --> ModCheck
+
+ModMaster -up- IFPrice
+ModBook -up- IFCap
+
+' Loose Coupling via Interfaces
+ModQuote ..> IFPrice : fetches current unit prices
+ModQuote ..> IFCap : read-only advisory check\n(no locks / no DB coupling)
+ModBook ..> ModPay : verifies >=25% advance
+ModBook ..> ModCheck : triggers checklist on confirm
+
+ModMaster --> DB
+ModQuote --> DB
+ModBook --> DB : Serializable / Row Lock
+ModPay --> DB
+ModCheck --> DB
+AuthFilter --> DB : Writes AuditLog
+
+ModQuote --> InfraPDF : PDF export
+
+@enduml
